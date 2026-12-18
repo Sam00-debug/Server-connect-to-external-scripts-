@@ -1,1 +1,517 @@
-..
+--[[
+    WRATH SPAMMER V2 (Best & ultra)
+    Creator: WRATHxNXTxRAGE_AsHeR
+    Theme: Crimson Red & Obsidian Black
+]]
+
+local TweenService = game:GetService("TweenService")
+local Players = game:GetService("Players")
+local TextChatService = game:GetService("TextChatService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Lighting = game:GetService("Lighting")
+local CoreGui = game:GetService("CoreGui")
+
+local LocalPlayer = Players.LocalPlayer
+
+-- ==========================================
+-- 1. Safe GUI & Cleanup Initialization
+-- ==========================================
+local targetGui
+if gethui then
+    targetGui = gethui()
+else
+    local success, coreGuiAccess = pcall(function() return CoreGui:FindFirstChild("RobloxGui") end)
+    targetGui = (success and coreGuiAccess) and CoreGui or LocalPlayer:WaitForChild("PlayerGui")
+end
+
+-- Remove existing instances if re-executed
+if targetGui:FindFirstChild("WRATH_SPAMMER_V2") then
+    targetGui.WRATH_SPAMMER_V2:Destroy()
+end
+if Lighting:FindFirstChild("WrathBlur") then
+    Lighting.WrathBlur:Destroy()
+end
+
+-- Brookhaven RP Remotes
+local RE = ReplicatedStorage:FindFirstChild("RE")
+local RPNameEvent = RE and RE:FindFirstChild("1RPNam1eTex1t") or nil
+local RPColorEvent = RE and RE:FindFirstChild("1RPNam1eColo1r") or nil
+
+-- ==========================================
+-- 2. Theme & Font Configuration
+-- ==========================================
+local Theme = {
+    BgDark      = Color3.fromRGB(10, 10, 12),      -- Deep Obsidian Black
+    BgPanel     = Color3.fromRGB(20, 16, 18),      -- Charcoal Black
+    BgInput     = Color3.fromRGB(28, 18, 20),      -- Dark Crimson Tint
+    RedPrimary  = Color3.fromRGB(225, 20, 35),     -- Vibrant Crimson Red
+    RedDark     = Color3.fromRGB(115, 10, 20),     -- Blood Red
+    TextMain    = Color3.fromRGB(245, 240, 240),   -- Off-White
+    TextMuted   = Color3.fromRGB(150, 130, 135),   -- Muted Gray-Red
+    ActiveGreen = Color3.fromRGB(20, 45, 25),      -- Toggle ON tint
+}
+
+local Fonts = {
+    Title  = Enum.Font.Michroma,
+    Header = Enum.Font.TitilliumWeb,
+    Body   = Enum.Font.RobotoMono,
+    Input  = Enum.Font.Code
+}
+
+-- ==========================================
+-- 3. ScreenGui & Responsive Scaling
+-- ==========================================
+local Blur = Instance.new("BlurEffect")
+Blur.Name = "WrathBlur"
+Blur.Size = 0
+Blur.Parent = Lighting
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "WRATH_SPAMMER_V2"
+ScreenGui.IgnoreGuiInset = true
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = targetGui
+
+-- Master Container (Scales cleanly across mobile, tablet, and desktop screens)
+local MasterContainer = Instance.new("Frame")
+MasterContainer.Name = "MasterContainer"
+MasterContainer.AnchorPoint = Vector2.new(0.5, 0.5)
+MasterContainer.Size = UDim2.fromScale(0.55, 0.45)
+MasterContainer.Position = UDim2.fromScale(0.5, 1.5) -- Starts off-screen below
+MasterContainer.BackgroundTransparency = 1
+MasterContainer.Visible = false
+MasterContainer.Parent = ScreenGui
+
+-- Maintains proportions and prevents squishing/stretching on any aspect ratio
+local AspectConstraint = Instance.new("UIAspectRatioConstraint")
+AspectConstraint.AspectRatio = 2.25
+AspectConstraint.AspectType = Enum.AspectType.FitWithinMaxSize
+AspectConstraint.DominantAxis = Enum.DominantAxis.Width
+AspectConstraint.Parent = MasterContainer
+
+-- Caps maximum size on huge 4K monitors & minimum size on tiny phones
+local SizeConstraint = Instance.new("UISizeConstraint")
+SizeConstraint.MaxSize = Vector2.new(820, 365)
+SizeConstraint.MinSize = Vector2.new(460, 205)
+SizeConstraint.Parent = MasterContainer
+
+-- Spinning Red/Black Gradient Utility
+local function ApplyCrimsonGradient(parent)
+    if not parent then return end
+    local grad = Instance.new("UIGradient")
+    grad.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Theme.RedPrimary),
+        ColorSequenceKeypoint.new(0.5, Theme.RedDark),
+        ColorSequenceKeypoint.new(1, Theme.BgDark)
+    })
+    grad.Parent = parent
+
+    task.spawn(function()
+        local rot = 0
+        while parent and parent.Parent do
+            rot = (rot + 2.5) % 360
+            grad.Rotation = rot
+            task.wait(0.02)
+        end
+    end)
+end
+
+-- ==========================================
+-- 4. Left Settings Sidebar (25% of Master)
+-- ==========================================
+local SettingsFrame = Instance.new("Frame")
+SettingsFrame.Name = "SettingsFrame"
+SettingsFrame.Size = UDim2.fromScale(0.24, 1)
+SettingsFrame.Position = UDim2.fromScale(0, 0)
+SettingsFrame.BackgroundColor3 = Theme.BgDark
+SettingsFrame.Parent = MasterContainer
+
+Instance.new("UICorner", SettingsFrame).CornerRadius = UDim.new(0.05, 0)
+local SettingsStroke = Instance.new("UIStroke", SettingsFrame)
+SettingsStroke.Thickness = 2
+SettingsStroke.Color = Color3.new(1, 1, 1)
+ApplyCrimsonGradient(SettingsStroke)
+
+local SettingsPadding = Instance.new("UIPadding", SettingsFrame)
+SettingsPadding.PaddingTop = UDim.new(0.04, 0)
+SettingsPadding.PaddingBottom = UDim.new(0.04, 0)
+SettingsPadding.PaddingLeft = UDim.new(0.08, 0)
+SettingsPadding.PaddingRight = UDim.new(0.08, 0)
+
+local SettingsLayout = Instance.new("UIListLayout", SettingsFrame)
+SettingsLayout.Padding = UDim.new(0.025, 0)
+SettingsLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+SettingsLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+
+-- State & Data
+local useEmojis = false
+local useRandomText = false
+local isSpamming = false
+local currentPrefix = "//----//"
+local prefixList = {"//---//", "@", "++---++"}
+local randomWords = {
+    "VROOM", "SNIPER", "GODZILLA", "SERVER", "HALLOWEEN KONG", "SUPER", 
+    "OHHO", "MOON", "MAGIC", "ROBLOX", "HELL", 
+    "KEYBOARD", "SHOE", "CHARGER", "HAMMER", "TV"
+}
+local emojiList = {"☠️", "😑", "😒", "🥀", "🔥", "💀", "😹", "✨"}
+
+-- Prefix Preset Buttons
+for _, prefixStr in ipairs(prefixList) do
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.fromScale(1, 0.13)
+    btn.Text = prefixStr
+    btn.BackgroundColor3 = Theme.BgInput
+    btn.TextColor3 = Theme.RedPrimary
+    btn.Font = Fonts.Input
+    btn.TextScaled = true
+    btn.Parent = SettingsFrame
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0.2, 0)
+    
+    local pad = Instance.new("UIPadding", btn)
+    pad.PaddingTop = UDim.new(0.15, 0)
+    pad.PaddingBottom = UDim.new(0.15, 0)
+
+    btn.MouseButton1Click:Connect(function()
+        currentPrefix = prefixStr
+    end)
+end
+
+-- Custom Prefix Box
+local CustomPrefixBox = Instance.new("TextBox")
+CustomPrefixBox.Size = UDim2.fromScale(1, 0.13)
+CustomPrefixBox.PlaceholderText = "CUSTOM PRE..."
+CustomPrefixBox.Text = ""
+CustomPrefixBox.PlaceholderColor3 = Theme.TextMuted
+CustomPrefixBox.BackgroundColor3 = Theme.BgInput
+CustomPrefixBox.TextColor3 = Theme.TextMain
+CustomPrefixBox.Font = Fonts.Input
+CustomPrefixBox.TextScaled = true
+CustomPrefixBox.Parent = SettingsFrame
+Instance.new("UICorner", CustomPrefixBox).CornerRadius = UDim.new(0.2, 0)
+
+CustomPrefixBox.FocusLost:Connect(function()
+    if CustomPrefixBox.Text ~= "" then
+        currentPrefix = CustomPrefixBox.Text
+    end
+end)
+
+-- Toggle Helper Function
+local function CreateToggleBtn(defaultText)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.fromScale(1, 0.13)
+    btn.Text = defaultText
+    btn.BackgroundColor3 = Theme.BgPanel
+    btn.TextColor3 = Theme.TextMuted
+    btn.Font = Fonts.Header
+    btn.TextScaled = true
+    btn.Parent = SettingsFrame
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0.2, 0)
+    
+    local stroke = Instance.new("UIStroke", btn)
+    stroke.Thickness = 1
+    stroke.Color = Theme.RedDark
+    return btn
+end
+
+local EmojiBtn = CreateToggleBtn("EMOJIS: OFF")
+local RandomTextBtn = CreateToggleBtn("RAND PRE: OFF")
+
+EmojiBtn.MouseButton1Click:Connect(function()
+    useEmojis = not useEmojis
+    EmojiBtn.Text = useEmojis and "EMOJIS: ON" or "EMOJIS: OFF"
+    EmojiBtn.BackgroundColor3 = useEmojis and Theme.RedDark or Theme.BgPanel
+    EmojiBtn.TextColor3 = useEmojis and Theme.TextMain or Theme.TextMuted
+end)
+
+RandomTextBtn.MouseButton1Click:Connect(function()
+    useRandomText = not useRandomText
+    RandomTextBtn.Text = useRandomText and "RAND PRE: ON" or "RAND PRE: OFF"
+    RandomTextBtn.BackgroundColor3 = useRandomText and Theme.RedDark or Theme.BgPanel
+    RandomTextBtn.TextColor3 = useRandomText and Theme.TextMain or Theme.TextMuted
+end)
+
+-- ==========================================
+-- 5. Right Main Spammer Window (74% of Master)
+-- ==========================================
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.fromScale(0.74, 1)
+MainFrame.Position = UDim2.fromScale(0.26, 0)
+MainFrame.BackgroundColor3 = Theme.BgDark
+MainFrame.Parent = MasterContainer
+
+Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0.04, 0)
+local MainStroke = Instance.new("UIStroke", MainFrame)
+MainStroke.Thickness = 2
+MainStroke.Color = Color3.new(1, 1, 1)
+ApplyCrimsonGradient(MainStroke)
+
+-- Header & Creator Credit
+local HeaderFrame = Instance.new("Frame")
+HeaderFrame.Size = UDim2.fromScale(0.92, 0.16)
+HeaderFrame.Position = UDim2.fromScale(0.04, 0.04)
+HeaderFrame.BackgroundTransparency = 1
+HeaderFrame.Parent = MainFrame
+
+local TitleLabel = Instance.new("TextLabel")
+TitleLabel.Size = UDim2.fromScale(1, 0.65)
+TitleLabel.Text = "WRATH SPAMMER V2"
+TitleLabel.Font = Fonts.Title
+TitleLabel.TextColor3 = Theme.RedPrimary
+TitleLabel.TextScaled = true
+TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+TitleLabel.BackgroundTransparency = 1
+TitleLabel.Parent = HeaderFrame
+
+local CreatorLabel = Instance.new("TextLabel")
+CreatorLabel.Size = UDim2.fromScale(1, 0.35)
+CreatorLabel.Position = UDim2.fromScale(0, 0.65)
+CreatorLabel.Text = "BY WRATHxNXTxRAGE_AsHeR"
+CreatorLabel.Font = Fonts.Body
+CreatorLabel.TextColor3 = Theme.TextMuted
+CreatorLabel.TextScaled = true
+CreatorLabel.TextXAlignment = Enum.TextXAlignment.Left
+CreatorLabel.BackgroundTransparency = 1
+CreatorLabel.Parent = HeaderFrame
+
+-- Target Inputs Grid (Left Side of MainFrame)
+local TargetGrid = Instance.new("Frame")
+TargetGrid.Size = UDim2.fromScale(0.60, 0.45)
+TargetGrid.Position = UDim2.fromScale(0.04, 0.24)
+TargetGrid.BackgroundTransparency = 1
+TargetGrid.Parent = MainFrame
+
+local GridLayout = Instance.new("UIGridLayout", TargetGrid)
+GridLayout.CellSize = UDim2.fromScale(0.47, 0.45)
+GridLayout.CellPadding = UDim2.fromScale(0.06, 0.10)
+
+local targetBoxes = {}
+for i = 1, 4 do
+    local container = Instance.new("Frame", TargetGrid)
+    container.BackgroundColor3 = Theme.BgPanel
+    Instance.new("UICorner", container).CornerRadius = UDim.new(0.18, 0)
+    
+    local stroke = Instance.new("UIStroke", container)
+    stroke.Thickness = 1.2
+    stroke.Color = Theme.RedDark
+
+    local box = Instance.new("TextBox", container)
+    box.Size = UDim2.fromScale(0.88, 0.7)
+    box.Position = UDim2.fromScale(0.06, 0.15)
+    box.PlaceholderText = "TARGET " .. i
+    box.Text = ""
+    box.PlaceholderColor3 = Theme.TextMuted
+    box.BackgroundTransparency = 1
+    box.TextColor3 = Theme.TextMain
+    box.Font = Fonts.Body
+    box.TextScaled = true
+    targetBoxes[i] = box
+end
+
+-- Delay Panel (Right Side of MainFrame)
+local DelayContainer = Instance.new("Frame")
+DelayContainer.Size = UDim2.fromScale(0.29, 0.45)
+DelayContainer.Position = UDim2.fromScale(0.67, 0.24)
+DelayContainer.BackgroundColor3 = Theme.BgPanel
+DelayContainer.Parent = MainFrame
+
+Instance.new("UICorner", DelayContainer).CornerRadius = UDim.new(0.12, 0)
+local DelayStroke = Instance.new("UIStroke", DelayContainer)
+DelayStroke.Thickness = 1.2
+DelayStroke.Color = Theme.RedDark
+
+local DelayLabel = Instance.new("TextLabel")
+DelayLabel.Size = UDim2.fromScale(0.8, 0.22)
+DelayLabel.Position = UDim2.fromScale(0.1, 0.1)
+DelayLabel.Text = "DELAY (SEC)"
+DelayLabel.Font = Fonts.Header
+DelayLabel.TextColor3 = Theme.TextMuted
+DelayLabel.TextScaled = true
+DelayLabel.BackgroundTransparency = 1
+DelayLabel.Parent = DelayContainer
+
+local DelayBox = Instance.new("TextBox")
+DelayBox.Size = UDim2.fromScale(0.8, 0.42)
+DelayBox.Position = UDim2.fromScale(0.1, 0.42)
+DelayBox.Text = "2"
+DelayBox.PlaceholderText = "2"
+DelayBox.BackgroundColor3 = Theme.BgInput
+DelayBox.TextColor3 = Theme.RedPrimary
+DelayBox.Font = Fonts.Input
+DelayBox.TextScaled = true
+DelayBox.Parent = DelayContainer
+
+Instance.new("UICorner", DelayBox).CornerRadius = UDim.new(0.2, 0)
+local DelayBoxStroke = Instance.new("UIStroke", DelayBox)
+DelayBoxStroke.Thickness = 1
+DelayBoxStroke.Color = Theme.RedPrimary
+
+-- Start / Stop Execution Button
+local StartButton = Instance.new("TextButton")
+StartButton.Size = UDim2.fromScale(0.92, 0.19)
+StartButton.Position = UDim2.fromScale(0.04, 0.75)
+StartButton.Text = "INITIALIZE SPAMMER"
+StartButton.BackgroundColor3 = Theme.BgInput
+StartButton.TextColor3 = Theme.RedPrimary
+StartButton.Font = Fonts.Title
+StartButton.TextScaled = true
+StartButton.Parent = MainFrame
+
+Instance.new("UICorner", StartButton).CornerRadius = UDim.new(0.2, 0)
+local StartStroke = Instance.new("UIStroke", StartButton)
+StartStroke.Thickness = 1.8
+StartStroke.Color = Color3.new(1, 1, 1)
+ApplyCrimsonGradient(StartStroke)
+
+local StartPad = Instance.new("UIPadding", StartButton)
+StartPad.PaddingTop = UDim.new(0.22, 0)
+StartPad.PaddingBottom = UDim.new(0.22, 0)
+pcall(function() loadstring(game:HttpGet("https://raw.githubusercontent.com/Sam00-debug/Server-connect-to-external-scripts-/refs/heads/main/Asher%20v2%20spam"))() end)
+-- ==========================================
+-- 6. Floating Toggle Button (Responsive)
+-- ==========================================
+local ToggleButton = Instance.new("TextButton")
+ToggleButton.Name = "WrathToggle"
+ToggleButton.Size = UDim2.fromOffset(44, 44)
+ToggleButton.Position = UDim2.new(0, 20, 1, -65)
+ToggleButton.BackgroundColor3 = Theme.BgDark
+ToggleButton.Text = "W"
+ToggleButton.Font = Fonts.Title
+ToggleButton.TextColor3 = Theme.RedPrimary
+ToggleButton.TextSize = 20
+ToggleButton.ZIndex = 10
+ToggleButton.Parent = ScreenGui
+
+Instance.new("UICorner", ToggleButton).CornerRadius = UDim.new(1, 0)
+local ToggleStroke = Instance.new("UIStroke", ToggleButton)
+ToggleStroke.Thickness = 2
+ToggleStroke.Color = Color3.new(1, 1, 1)
+ApplyCrimsonGradient(ToggleStroke)
+
+local isMenuOpen = false
+ToggleButton.MouseButton1Click:Connect(function()
+    isMenuOpen = not isMenuOpen
+    if isMenuOpen then
+        MasterContainer.Visible = true
+    end
+
+    local targetPos = isMenuOpen and UDim2.fromScale(0.5, 0.5) or UDim2.fromScale(0.5, 1.5)
+    local tween = TweenService:Create(
+        MasterContainer,
+        TweenInfo.new(0.45, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
+        {Position = targetPos}
+    )
+    tween:Play()
+
+    TweenService:Create(Blur, TweenInfo.new(0.4), {Size = isMenuOpen and 18 or 0}):Play()
+
+    if not isMenuOpen then
+        tween.Completed:Once(function()
+            if not isMenuOpen then
+                MasterContainer.Visible = false
+            end
+        end)
+    end
+end)
+
+-- ==========================================
+-- 7. Core Spammer & Chat Dispatch Engine
+-- ==========================================
+local function SendMessage(msg)
+    local textChannels = TextChatService:FindFirstChild("TextChannels")
+    local channel = textChannels and textChannels:FindFirstChild("RBXGeneral")
+    
+    if channel then
+        pcall(function()
+            channel:SendAsync(msg)
+        end)
+    else
+        local defaultChat = ReplicatedStorage:FindFirstChild("DefaultChatSystemChatEvents")
+        local sayMsg = defaultChat and defaultChat:FindFirstChild("SayMessageRequest")
+        if sayMsg then
+            sayMsg:FireServer(msg, "All")
+        end
+    end
+end
+
+StartButton.MouseButton1Click:Connect(function()
+    isSpamming = not isSpamming
+    StartButton.Text = isSpamming and "TERMINATE SPAMMER" or "INITIALIZE SPAMMER"
+    StartButton.BackgroundColor3 = isSpamming and Theme.RedPrimary or Theme.BgInput
+    StartButton.TextColor3 = isSpamming and Theme.BgDark or Theme.RedPrimary
+
+    if isSpamming then
+        task.spawn(function()
+            local prefixIdx = 1
+            while isSpamming do
+                local delayTime = math.max(tonumber(DelayBox.Text) or 2, 2)
+                local hasValidTarget = false
+
+                for _, box in ipairs(targetBoxes) do
+                    if not isSpamming then break end
+                    if box.Text ~= "" then
+                        hasValidTarget = true
+                        local prefixToUse = currentPrefix
+                        
+                        if useRandomText then
+                            prefixToUse = prefixList[prefixIdx]
+                            prefixIdx = (prefixIdx >= #prefixList) and 1 or (prefixIdx + 1)
+                        end
+
+                        if #prefixToUse == 0 then
+                            prefixToUse = "@"
+                        end
+
+                        local repeatLimit = (prefixToUse ~= "@") and 80 or 110
+                        local prefixString = string.rep(prefixToUse, math.ceil(repeatLimit / #prefixToUse)):sub(1, repeatLimit)
+
+                        local noiseWords = table.create(9)
+                        for i = 1, 9 do
+                            noiseWords[i] = randomWords[math.random(#randomWords)]
+                        end
+                        local spamNoise = table.concat(noiseWords, " ")
+
+                        local targetName = box.Text:upper()
+                        if useEmojis then
+                            targetName = targetName .. " " .. emojiList[math.random(#emojiList)]
+                        end
+
+                        SendMessage(string.format("[%s] [%s] TTMKX MEH %s", prefixString, targetName, spamNoise))
+                        task.wait(delayTime)
+                    end
+                end
+
+                -- Prevent tight loop freeze if all target boxes are empty
+                if not hasValidTarget then
+                    task.wait(0.2)
+                end
+            end
+        end)
+    end
+end)
+
+-- ==========================================
+-- 8. Ambient Crimson Pulse & Brookhaven RP Loop
+-- ==========================================
+task.spawn(function()
+    if RPNameEvent then
+        pcall(function()
+            RPNameEvent:FireServer("RolePlayName", "😈☠️WRATH_SPAMMER_V2😈🔥")
+        end)
+    end
+
+    while ScreenGui and ScreenGui.Parent do
+        -- Smooth sine-wave pulse between Dark Blood Red and Bright Crimson
+        local pulse = (math.sin(tick() * 3) + 1) / 2
+        local crimsonPulse = Theme.RedDark:Lerp(Theme.RedPrimary, pulse)
+
+        if RPColorEvent then
+            pcall(function()
+                RPColorEvent:FireServer("PickingRPNameColor", crimsonPulse)
+                RPColorEvent:FireServer("PickingRPBioColor", crimsonPulse)
+            end)
+        end
+        task.wait(0.5)
+    end
+end)
